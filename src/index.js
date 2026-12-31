@@ -478,7 +478,7 @@ const handleRefresh = async (request, env) => {
 const handlePreflight = (request, env) =>
   new Response(null, { status: 204, headers: getCorsHeaders(request, env) ?? {} });
 
-export default {
+const router = {
   /**
    * The main request handler.
    * @param {Request} request - HTTP request.
@@ -511,5 +511,22 @@ export default {
     }
 
     return new Response('', { status: 404 });
+  },
+};
+
+export default {
+  /**
+   * Handle the request, then keep the response out of search engines. Every response is built by
+   * this worker, so its headers can be changed in place and the rest is left untouched.
+   * @param {Request} request - HTTP request.
+   * @param {{ [key: string]: string }} env - Environment variables.
+   * @returns {Promise<Response>} HTTP response.
+   */
+  async fetch(request, env) {
+    const response = await router.fetch(request, env);
+
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+    return response;
   },
 };
